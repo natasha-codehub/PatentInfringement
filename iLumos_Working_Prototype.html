@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>iLumos - Claim Chart Refinement</title>
+<style>
+  :root{
+    --ink:#171717; --ink-2:#262626; --line:#E5E5E5; --line-2:#D4D4D4;
+    --paper:#FAFAFA; --paper-2:#ffffff; --muted:#525252; --muted-2:#737373;
+    --primary:#EA580C; --primary-2:#F97316; --primary-soft:#FFF7ED;
+    --strong:#15803D; --strong-bg:#DCFCE7;
+    --moderate:#B45309; --moderate-bg:#FEF3C7;
+    --weak:#C2410C; --weak-bg:#FFEDD5;
+    --unsup:#6B7280; --unsup-bg:#F3F4F6;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:var(--sans);color:var(--ink);background:var(--paper);font-size:14px;line-height:1.5}
+  button{font-family:inherit;cursor:pointer}
+  .mono{font-family:var(--mono)}
+
+  /* ---------- header ---------- */
+  header{display:flex;align-items:center;gap:16px;padding:12px 20px;background:var(--ink);color:#f4f4f2;border-bottom:1px solid #000}
+  .brand{display:flex;align-items:baseline;gap:9px}
+  .brand .logo{font-weight:700;letter-spacing:-.02em;font-size:18px}
+  .brand .logo b{color:#FB923C}
+  .brand .tag{font-size:11px;color:#9aa0ab;letter-spacing:.06em;text-transform:uppercase}
+  .matter{margin-left:6px;padding:4px 10px;border:1px solid #2c333f;border-radius:6px;font-size:12px;color:#c7ccd4}
+  .matter b{color:#fff;font-weight:600}
+  header .spacer{flex:1}
+  .hbtn{background:transparent;color:#d7dae0;border:1px solid #333a46;border-radius:7px;padding:7px 12px;font-size:12.5px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+  .hbtn:hover{background:#20262f;color:#fff}
+  .hbtn:disabled{opacity:.4;cursor:not-allowed}
+  .hbtn.primary{background:var(--primary-2);border-color:var(--primary-2);color:#fff}
+  .hbtn.primary:hover{background:#EA580C}
+
+  /* ---------- setup ---------- */
+  .setup-wrap{max-width:760px;margin:0 auto;padding:44px 24px 60px}
+  .setup-wrap h1{font-size:24px;letter-spacing:-.02em;margin:0 0 6px}
+  .setup-wrap .sub{color:var(--muted);margin:0 0 28px;font-size:14px}
+  .step{background:var(--paper-2);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+  .step .n{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;font-weight:600;margin-right:9px}
+  .step h3{display:flex;align-items:center;font-size:15px;margin:0 0 4px}
+  .step p{margin:0 0 14px 31px;color:var(--muted);font-size:13px}
+  .step .body{margin-left:31px}
+  .dropzone{border:1.5px dashed var(--line-2);border-radius:9px;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:14px;background:#fafaf8}
+  .dropzone.done{border-style:solid;border-color:var(--strong);background:var(--strong-bg)}
+  .dropzone .dz-txt{font-size:13px;color:var(--muted)}
+  .dropzone.done .dz-txt{color:var(--strong);font-weight:500}
+  .btn{background:var(--ink);color:#fff;border:none;border-radius:7px;padding:8px 14px;font-size:13px;font-weight:500}
+  .btn:hover{background:var(--ink-2)}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line-2)}
+  .btn.ghost:hover{background:#f2f1ec}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .doc-chip{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;background:#fff;border:1px solid var(--line-2);border-radius:20px;padding:5px 12px 5px 10px;color:#374151}
+  .doc-chip .dot{width:7px;height:7px;border-radius:50%;background:var(--strong)}
+  textarea.sys{width:100%;border:1px solid var(--line-2);border-radius:8px;padding:11px 12px;font-family:var(--mono);font-size:12.5px;line-height:1.6;color:#2a2f3a;resize:vertical;min-height:104px;background:#fff}
+  .setup-foot{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+  .setup-foot .note{font-size:12px;color:var(--muted-2);max-width:60%}
+
+  /* ---------- workspace ---------- */
+  .workspace{display:none;height:calc(100vh - 57px)}
+  .workspace.on{display:grid;grid-template-columns:minmax(0,1fr) 580px}
+  .chart-pane{overflow:auto;padding:18px 20px;border-right:1px solid var(--line)}
+  .chart-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+  .chart-head .t{font-size:16px;font-weight:650;letter-spacing:-.01em}
+  .chart-head .t span{color:var(--muted);font-weight:400;font-size:13px;margin-left:6px}
+  .legend{display:flex;gap:12px;font-size:11.5px;color:var(--muted)}
+  .legend i{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:4px;vertical-align:middle}
+
+  table.chart{width:100%;border-collapse:separate;border-spacing:0;background:var(--paper-2);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  table.chart th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:8px 11px;background:#f3f2ee;border-bottom:1px solid var(--line)}
+  table.chart td{padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px}
+  table.chart tr:last-child td{border-bottom:none}
+  table.chart tr.sel td{background:var(--primary-soft)}
+  .el-row{cursor:pointer}.el-row:hover td{background:#fffdf9}.el-row .elem{font-weight:600;color:var(--ink);width:26%}
+  .el-num{font-family:var(--mono);font-size:11px;color:var(--primary);font-weight:700;display:block;margin-bottom:3px}
+  .evi{font-family:var(--mono);font-size:11.5px;color:#334155;background:#f6f6f3;border-left:2px solid var(--line-2);padding:6px 8px;border-radius:0 4px 4px 0}
+  .evi .src{display:block;margin-top:6px;font-family:var(--sans);font-size:11px;color:var(--muted);font-style:normal}
+  .rsn{color:#2b303a}
+  td.rsn-cell{width:34%}
+  .strength{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;margin-top:9px;text-transform:capitalize}
+  .s-strong{color:var(--strong);background:var(--strong-bg)}
+  .s-moderate{color:var(--moderate);background:var(--moderate-bg)}
+  .s-weak{color:var(--weak);background:var(--weak-bg)}
+  .s-unsupported{color:#6b7280;background:var(--unsup-bg)}
+  .cell-flash{animation:flash 1.4s ease}
+  @keyframes flash{0%{background:#fff7db}60%{background:#fff7db}100%{background:transparent}}
+  .compliance{margin-top:16px;font-size:11.5px;color:var(--muted-2);display:flex;align-items:center;gap:7px}
+  .compliance i{width:6px;height:6px;border-radius:50%;background:var(--primary-2);display:inline-block}
+
+  /* ---------- chat ---------- */
+  .chat-pane{display:flex;flex-direction:column;background:#fbfbf9;min-width:0}
+  .chat-top{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+  .chat-top .ct-t{font-size:13px;font-weight:600}
+  .chat-top .ct-s{font-size:11px;color:var(--muted)}
+  .hist-btn{font-size:11.5px;color:var(--primary);background:none;border:none;padding:0}
+  .chat-log{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+  .msg{max-width:100%}
+  .msg .who{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted-2);margin-bottom:4px}
+  .msg.user .bubble{background:var(--ink);color:#f3f3f1;border-radius:11px 11px 3px 11px;padding:9px 12px;font-size:13px;margin-left:40px}
+  .msg.ai .bubble{background:#fff;border:1px solid var(--line);border-radius:11px 11px 11px 3px;padding:11px 13px;font-size:13px}
+  .msg.ai .bubble p{margin:0 0 8px}
+  .msg.ai .bubble p:last-child{margin:0}
+
+  .diff{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:10px;background:#fff}
+  .diff .dh{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;background:#f4f3ef;border-bottom:1px solid var(--line);font-size:11.5px}
+  .diff .dh .target{font-weight:600;color:var(--ink)}
+  .diff .dh .conf{font-family:var(--mono);color:var(--muted);font-size:11px}
+  .diff .field{padding:9px 11px;border-bottom:1px solid #f0efea}
+  .diff .field .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted-2);margin-bottom:4px}
+  .diff .old{font-size:12px;color:#9ca3af;text-decoration:line-through;text-decoration-color:#d6a3a3;margin-bottom:5px}
+  .diff .new{font-size:12.5px;color:#15361f}
+  .diff .new.mono,.diff .old.mono{font-family:var(--mono);font-size:11.5px}
+  .cite{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--primary);background:var(--primary-soft);padding:2px 8px;border-radius:5px;margin-top:6px}
+  .strfromto{display:inline-flex;align-items:center;gap:6px;font-size:11px;margin-top:8px}
+  .diff .actions{display:flex;gap:8px;padding:10px 11px;background:#fafaf8}
+  .diff .actions button{flex:1;border-radius:7px;padding:7px 0;font-size:12px;font-weight:600;border:1px solid var(--line-2)}
+  .acc{background:var(--primary-2);color:#fff;border-color:var(--primary-2)!important}
+  .acc:hover{background:#EA580C}
+  .rej{background:#fff;color:#b91c1c}
+  .rej:hover{background:#fdecec}
+  .mod{background:#fff;color:#374151}
+  .mod:hover{background:#f1f1ee}
+  .diff.resolved{opacity:.62}
+  .diff.resolved .actions{display:none}
+  .resolved-tag{padding:8px 11px;font-size:11.5px;font-weight:600}
+  .resolved-tag.ok{color:var(--strong)} .resolved-tag.no{color:#b91c1c}
+
+  .gapbox{margin-top:10px;border:1px dashed var(--weak);background:var(--weak-bg);border-radius:9px;padding:11px}
+  .gapbox .gt{font-size:12px;font-weight:600;color:var(--weak);margin-bottom:8px}
+  .gapbox input{width:100%;border:1px solid var(--line-2);border-radius:7px;padding:7px 9px;font-size:12px;font-family:var(--mono);margin-bottom:8px}
+  .gapbox .grow{display:flex;gap:8px}
+  .gapbox .grow button{font-size:12px;padding:7px 11px;border-radius:7px}
+
+  .suggest{padding:10px 14px 6px;display:flex;flex-wrap:wrap;gap:7px;border-top:1px solid var(--line)}
+  .suggest .sg{font-size:11.5px;background:#fff;border:1px solid var(--line-2);color:#374151;border-radius:16px;padding:6px 11px}
+  .suggest .sg:hover{background:var(--primary-soft);border-color:#FED7AA;color:var(--primary)}
+  .composer{display:flex;gap:8px;padding:12px 14px 14px;border-top:1px solid var(--line);background:#fbfbf9}
+  .composer input{flex:1;border:1px solid var(--line-2);border-radius:9px;padding:10px 12px;font-size:13px;background:#fff}
+  .composer input:focus{outline:2px solid var(--primary-soft);border-color:var(--primary-2)}
+  .composer button{background:var(--primary-2);color:#fff;border:none;border-radius:9px;padding:0 15px;font-weight:600;font-size:13px}
+  .composer button:hover{background:#EA580C}
+  .typing{display:inline-flex;gap:3px;align-items:center}
+  .typing i{width:5px;height:5px;border-radius:50%;background:var(--muted-2);animation:bl 1.2s infinite}
+  .typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+  @keyframes bl{0%,60%,100%{opacity:.25}30%{opacity:1}}
+
+  /* history drawer */
+  .drawer{position:fixed;top:0;right:0;height:100%;width:340px;background:#fff;border-left:1px solid var(--line);box-shadow:-8px 0 30px rgba(0,0,0,.08);transform:translateX(100%);transition:transform .22s ease;z-index:50;display:flex;flex-direction:column}
+  .drawer.on{transform:translateX(0)}
+  .drawer h4{margin:0;padding:15px 16px;border-bottom:1px solid var(--line);font-size:14px;display:flex;justify-content:space-between;align-items:center}
+  .drawer h4 button{background:none;border:none;font-size:18px;color:var(--muted);cursor:pointer}
+  .hist-list{overflow:auto;padding:10px 14px;flex:1}
+  .hist-item{border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-bottom:9px;font-size:12.5px}
+  .hist-item .hi-t{font-weight:600;margin-bottom:2px}
+  .hist-item .hi-s{color:var(--muted);font-size:11.5px}
+  .hist-item button{margin-top:7px;font-size:11.5px;color:var(--primary);background:none;border:1px solid var(--line-2);border-radius:6px;padding:4px 9px}
+  .hist-empty{color:var(--muted);font-size:12.5px;padding:8px}
+
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:9px;font-size:13px;opacity:0;transition:.25s;z-index:60;display:flex;align-items:center;gap:9px}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast .ok{color:#6ee7b7}
+
+  @media(max-width:900px){
+    .workspace.on{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+    .chart-pane{border-right:none;border-bottom:1px solid var(--line)}
+    td.rsn-cell,.el-row .elem{width:auto}
+  }
+  #enterBtn:not(:disabled){background:var(--primary-2)}
+  #loadSample{background:var(--primary-2);color:#fff}
+  #loadSample:hover{background:var(--primary)}
+  #addDocs{background:var(--primary-2);color:#fff;border-color:var(--primary-2)}
+  #addDocs:hover{background:var(--primary);border-color:var(--primary)}
+  #enterBtn:not(:disabled):hover{background:var(--primary)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="logo">i<b>Lumos</b></span>
+    <span class="tag">Claim Chart Refinement</span>
+  </div>
+  <span class="matter" id="matterTag" style="display:none">Matter: <b>US123456</b> v. Acme Corp Thermostat</span>
+  <span class="spacer"></span>
+  <button class="hbtn" id="undoBtn" style="display:none" disabled>&#8630; Undo last change</button>
+  <button class="hbtn" id="histBtn" style="display:none">Version history</button>
+  <button class="hbtn primary" id="exportBtn" style="display:none">Export to Word</button>
+</header>
+
+<!-- ===================== SETUP ===================== -->
+<section class="setup-wrap" id="setup">
+  <h1>Set up your infringement analysis</h1>
+  <p class="sub">iLumos refines an existing claim chart through conversation. Load your chart and the product documents the AI is allowed to cite, then set the ground rules for how it should reason.</p>
+
+  <div class="step">
+    <h3><span class="n">1</span> Claim chart</h3>
+    <p>Upload the chart that maps patent claim elements to the accused product.</p>
+    <div class="body">
+      <div class="dropzone" id="dzChart">
+        <span class="dz-txt" id="dzChartTxt">No chart loaded &middot; .docx / .csv</span>
+        <button class="btn" id="loadSample">Use sample: US123456 v. Acme Thermostat</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h3><span class="n">2</span> Product documents <span style="font-weight:400;color:var(--muted);font-size:12px;margin-left:6px">the AI may only cite these</span></h3>
+    <p>Evidence must be grounded in a source. Add the documents iLumos is permitted to draw from.</p>
+    <div class="body">
+      <button class="btn ghost" id="addDocs">+ Upload product docs</button>
+      <div class="chips" id="docChips"></div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h3><span class="n">3</span> System instructions</h3>
+    <p>Ground rules applied to every suggestion. Editable.</p>
+    <div class="body">
+      <textarea class="sys" id="sysPrompt">Jurisdiction: US (N.D. Cal.). Posture: patent owner, pre-suit infringement read.
+Propose evidence and technical reasoning for analyst review. Do NOT assert legal conclusions on infringement or validity.
+Every evidence suggestion MUST cite an uploaded source. If no source supports a point, say so and request a document or URL. Never fabricate citations.
+Write reasoning to anticipate likely claim-construction disputes.</textarea>
+    </div>
+  </div>
+
+  <div class="setup-foot">
+    <span class="note">Assumption: users are trained patent analysts; the analyst reviews and approves every change before export.</span>
+    <button class="btn" id="enterBtn" disabled style="opacity:.5">Enter workspace</button>
+  </div>
+</section>
+
+<!-- ===================== WORKSPACE ===================== -->
+<section class="workspace" id="workspace">
+  <div class="chart-pane">
+    <div class="chart-head">
+      <div class="t">Claim chart <span id="chartMeta"></span></div>
+      <div class="legend">
+        <span><i class="s-strong" style="background:var(--strong)"></i>Strong</span>
+        <span><i style="background:var(--moderate)"></i>Moderate</span>
+        <span><i style="background:var(--weak)"></i>Weak</span>
+        <span><i style="background:var(--unsup)"></i>Unsupported</span>
+      </div>
+    </div>
+    <table class="chart">
+      <thead><tr>
+        <th>Patent claim element</th>
+        <th>Accused product feature (evidence)</th>
+        <th>AI reasoning</th>
+      </tr></thead>
+      <tbody id="chartBody"></tbody>
+    </table>
+    <div class="compliance"><i></i> iLumos assists analysis. An analyst reviews and approves every change. Output is not legal advice.</div>
+  </div>
+
+  <div class="chat-pane">
+    <div class="chat-top">
+      <div><div class="ct-t" id="ctTitle">Refinement</div><div class="ct-s" id="ctSub">Select an element to scope the conversation</div></div>
+      <button class="hist-btn" id="histBtn2">History &rsaquo;</button>
+    </div>
+    <div class="chat-log" id="chatLog"></div>
+    <div class="suggest" id="suggest">
+      <button class="sg" id="sgStrengthen">Strengthen evidence</button>
+      <button class="sg" id="sgFeature">Add feature</button>
+      <button class="sg" id="sgFix">Fix reasoning</button>
+      <button class="sg" id="sgClarify">Clarify language</button>
+    </div>
+    <div class="composer">
+      <input id="chatInput" placeholder="Ask to strengthen evidence, fix reasoning, add a feature…" autocomplete="off"/>
+      <button id="sendBtn">Send</button>
+    </div>
+  </div>
+</section>
+
+<!-- history drawer -->
+<div class="drawer" id="drawer">
+  <h4>Version history <button id="closeDrawer">&times;</button></h4>
+  <div class="hist-list" id="histList"><div class="hist-empty">No changes yet. Accepted refinements appear here and can be reverted.</div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------------- state ---------------- */
+const SOURCES = ["Acme product page","Acme technical specs","Acme marketing materials"];
+let chart = [];
+let history = [];        // {desc, snapshot}
+let pendingId = 0;
+let selectedId = null;
+const el = id => document.getElementById(id);
+
+const sampleChart = () => ([
+  { id:1, element:"A temperature control device with a wireless communication module",
+    evidence:"\"WiFi-enabled smart thermostat connects to your home network.\"",
+    source:"Acme product page",
+    reasoning:"The device's WiFi capability satisfies the wireless communication module limitation.",
+    strength:"strong" },
+  { id:2, element:"A motion sensor for detecting occupancy",
+    evidence:"\"Built-in motion sensor detects when people are home.\"",
+    source:"Acme technical specs",
+    reasoning:"The motion sensor is explicitly disclosed and maps directly to the occupancy-detection limitation.",
+    strength:"strong" },
+  { id:3, element:"A machine learning algorithm that learns user temperature preferences over time",
+    evidence:"\"Auto-Schedule learns your preferred temperatures.\"",
+    source:"Acme marketing materials",
+    reasoning:"The described learning behavior suggests an ML algorithm, though implementation is not disclosed. May need stronger technical evidence.",
+    strength:"weak" }
+]);
+
+/* ---------------- setup wiring ---------------- */
+let chartLoaded=false, docsLoaded=false;
+function refreshEnter(){ const ok=chartLoaded; el('enterBtn').disabled=!ok; el('enterBtn').style.opacity=ok?1:.5; }
+
+el('loadSample').onclick=()=>{
+  chart=sampleChart(); chartLoaded=true;
+  el('dzChart').classList.add('done');
+  el('dzChartTxt').textContent="Loaded: US123456 v. Acme Thermostat · 3 claim elements";
+  el('loadSample').textContent="Loaded ✓"; el('loadSample').disabled=true;
+  refreshEnter();
+};
+el('addDocs').onclick=()=>{
+  const box=el('docChips'); box.innerHTML='';
+  SOURCES.forEach(s=>{ const c=document.createElement('span'); c.className='doc-chip';
+    c.innerHTML='<span class="dot"></span>'+s; box.appendChild(c); });
+  docsLoaded=true; el('addDocs').textContent="3 documents added ✓";
+};
+el('enterBtn').onclick=()=>{
+  el('setup').style.display='none';
+  el('workspace').classList.add('on');
+  ['matterTag','undoBtn','histBtn','exportBtn'].forEach(i=>el(i).style.display='inline-flex');
+  el('matterTag').style.display='inline-block';
+  renderChart(); el('chartMeta').textContent='· '+chart.length+' elements';
+  selectEl(3, true);
+  aiSay("Chart loaded. I ran an initial evidence pass. Element 3 (the machine-learning limitation) is <b>weak</b> - the only support is a marketing claim with no technical detail. Want me to strengthen it, or tell me where to look.");
+};
+
+/* ---------------- chart render ---------------- */
+function strClass(s){return 's-'+s;}
+function renderChart(flashId){
+  const b=el('chartBody'); b.innerHTML='';
+  chart.forEach(r=>{
+    const tr=document.createElement('tr'); tr.className='el-row'+(r.id===selectedId?' sel':''); tr.dataset.id=r.id; tr.onclick=()=>selectEl(r.id);
+    tr.innerHTML=`
+      <td class="elem"><span class="el-num">ELEMENT ${r.id}</span>${r.element}</td>
+      <td><div class="evi">${r.evidence}<span class="src">- ${r.source}</span></div></td>
+      <td class="rsn-cell"><div class="rsn">${r.reasoning}</div>
+        <span class="strength ${strClass(r.strength)}">${r.strength}</span></td>`;
+    b.appendChild(tr);
+    if(flashId===r.id){ tr.querySelectorAll('td').forEach(td=>td.classList.add('cell-flash')); }
+  });
+  el('chartMeta').textContent='· '+chart.length+' elements';
+}
+function selectRow(id){
+  document.querySelectorAll('.el-row').forEach(r=>r.classList.toggle('sel', +r.dataset.id===id));
+}
+function shortName(id){
+  return ({1:'Wireless communication module',2:'Motion sensor',3:'Machine-learning algorithm',4:'Temperature sensor array'}[id])
+    || ((chart.find(x=>x.id===id)||{}).element||('Element '+id));
+}
+function selectEl(id, silent){
+  selectedId=id; selectRow(id);
+  el('ctTitle').innerHTML='Refinement &middot; <span style="color:var(--primary)">Element '+id+'</span>';
+  el('ctSub').textContent=shortName(id)+' - scoped, so retrieval and evaluation stay measurable';
+  if(!silent) aiSay('Scope set to <b>Element '+id+' - '+shortName(id)+'</b>. Ask me to strengthen, fix, or clarify this element and I will keep the change to it.');
+}
+function promptFor(kind,id){
+  const c='rewrite the reasoning for element '+id+' to address claim-construction arguments';
+  if(kind==='feature') return 'Add missing feature: Acme also has a temperature sensor array';
+  if(kind==='clarify') return c;
+  if(kind==='strengthen'){
+    if(id===2) return 'strengthen the evidence for element 2';
+    if(id===3) return 'the ml algorithm reasoning is weak, add technical detail';
+    return c;
+  }
+  if(kind==='fix'){
+    if(id===3) return 'the ml algorithm reasoning is weak, add technical detail';
+    return c;
+  }
+  return c;
+}
+function chip(kind){
+  if(kind!=='feature' && !selectedId){ aiSay('Pick an element in the chart first and I will scope the change to it.'); return; }
+  const p=promptFor(kind, selectedId||1);
+  userSay(p); respond(p);
+}
+
+/* ---------------- chat helpers ---------------- */
+function bubble(who,html,cls){
+  const log=el('chatLog'); const m=document.createElement('div'); m.className='msg '+cls;
+  m.innerHTML=`<div class="who">${who}</div><div class="bubble">${html}</div>`;
+  log.appendChild(m); log.scrollTop=log.scrollHeight; return m;
+}
+function userSay(t){ bubble('You',t,'user'); }
+function aiSay(html){ return bubble('iLumos',html,'ai'); }
+function typing(){ return bubble('iLumos','<span class="typing"><i></i><i></i><i></i></span>','ai'); }
+
+/* proposed-diff card */
+function proposeDiff(cfg){
+  // cfg: {targetId, targetLabel, conf, field('reasoning'/'evidence'), oldText, newText, source, from, to, mono, apply()}
+  pendingId++; const pid='diff'+pendingId;
+  const fromTo = cfg.from ? `<span class="strfromto">Evidence strength
+      <span class="strength ${strClass(cfg.from)}">${cfg.from}</span> →
+      <span class="strength ${strClass(cfg.to)}">${cfg.to}</span></span>` : '';
+  const cite = cfg.source ? `<div><span class="cite">◆ cites: ${cfg.source}</span></div>`:'';
+  const html=`<div class="diff" id="${pid}">
+    <div class="dh"><span class="target">Proposed: ${cfg.targetLabel}</span><span class="conf">confidence ${cfg.conf}%</span></div>
+    <div class="field">
+      <div class="lbl">Current ${cfg.field}</div>
+      <div class="old ${cfg.mono?'mono':''}">${cfg.oldText}</div>
+      <div class="lbl">Proposed ${cfg.field}</div>
+      <div class="new ${cfg.mono?'mono':''}">${cfg.newText}</div>
+      ${cite}${fromTo}
+    </div>
+    <div class="actions">
+      <button class="acc">Accept</button>
+      <button class="mod">Modify</button>
+      <button class="rej">Reject</button>
+    </div></div>`;
+  const m=aiSay(cfg.lead? cfg.lead+html : html);
+  const card=el(pid);
+  card.querySelector('.acc').onclick=()=>{
+    snapshot(cfg.applyDesc);
+    cfg.apply();
+    renderChart(cfg.targetId);
+    card.classList.add('resolved');
+    card.insertAdjacentHTML('beforeend',`<div class="resolved-tag ok">✓ Accepted - chart updated</div>`);
+    aiSay(cfg.after||"Done. The chart reflects your change.");
+    selectRow(cfg.targetId);
+  };
+  card.querySelector('.rej').onclick=()=>{
+    card.classList.add('resolved');
+    card.insertAdjacentHTML('beforeend',`<div class="resolved-tag no">Rejected - chart unchanged</div>`);
+    aiSay("No problem, I left the chart as-is. Tell me what to adjust.");
+  };
+  card.querySelector('.mod').onclick=()=>{
+    el('chatInput').value="Modify that - "; el('chatInput').focus();
+  };
+}
+
+/* undo / history */
+function snapshot(desc){
+  history.push({desc, snapshot:JSON.stringify(chart)});
+  el('undoBtn').disabled=false; renderHist();
+}
+function undoLast(fromChat){
+  if(!history.length){ if(fromChat) aiSay("There's nothing to undo yet."); return; }
+  const last=history.pop();
+  chart=JSON.parse(last.snapshot); renderChart();
+  if(!history.length) el('undoBtn').disabled=true;
+  renderHist();
+  aiSay(`Reverted: <b>${last.desc}</b>. The chart is back to its previous state.`);
+  toast("Change reverted");
+}
+el('undoBtn').onclick=()=>undoLast(false);
+function renderHist(){
+  const l=el('histList');
+  if(!history.length){ l.innerHTML='<div class="hist-empty">No changes yet. Accepted refinements appear here and can be reverted.</div>'; return;}
+  l.innerHTML='';
+  [...history].reverse().forEach((h,i)=>{
+    const realIdx=history.length-1-i;
+    const d=document.createElement('div'); d.className='hist-item';
+    d.innerHTML=`<div class="hi-t">${h.desc}</div><div class="hi-s">Version ${realIdx+1}</div>`;
+    if(realIdx===history.length-1){ const btn=document.createElement('button'); btn.textContent='Revert this change';
+      btn.onclick=()=>{ undoLast(true); }; d.appendChild(btn);}
+    l.appendChild(d);
+  });
+}
+el('histBtn').onclick=el('histBtn2').onclick=()=>el('drawer').classList.add('on');
+el('closeDrawer').onclick=()=>el('drawer').classList.remove('on');
+
+/* ---------------- scripted AI brain ---------------- */
+function respond(raw){
+  const t=raw.toLowerCase();
+  const think=typing();
+  setTimeout(()=>{ think.remove(); route(t,raw); }, 650);
+}
+
+function route(t, raw){
+  // UNDO
+  if(/\bundo\b|\brevert\b|\bgo back\b/.test(t)){ undoLast(true); return; }
+
+  // EDGE CASE A - wrong evidence correction
+  if(/(wrong|incorrect|doesn'?t say|not right|misquote|inaccurate).*(evidence|citation|quote|source)|that('?s| is) wrong/.test(t)){
+    const r=chart.find(x=>x.id===2)||chart[0];
+    selectRow(r.id);
+    aiSay("Thanks for catching that - I won't keep evidence you can't stand behind. I re-checked the <b>Acme technical specs</b> for element "+r.id+". Here's a corrected pull; if it's still off, point me to the exact document and page.");
+    proposeDiff({
+      targetId:r.id, targetLabel:`Element ${r.id} - corrected evidence`, conf:82, field:"evidence", mono:true,
+      oldText:r.evidence, newText:'"Occupancy sensing module (PIR) reports presence to the control unit." - §2.3',
+      source:"Acme technical specs, §2.3", from:r.strength, to:"strong",
+      applyDesc:`Corrected evidence on element ${r.id}`,
+      apply:()=>{ r.evidence='"Occupancy sensing module (PIR) reports presence to the control unit." - §2.3'; r.source="Acme technical specs, §2.3"; r.strength="strong"; },
+      after:"Corrected and cited to §2.3. Flag anything else that doesn't match the source."
+    });
+    return;
+  }
+
+  // EDGE CASE C - add missing feature with NO grounding -> ask for doc/URL
+  if(/(add|missing|include).*(temperature sensor array|sensor array|missing feature)/.test(t) || (/temperature sensor array/.test(t))){
+    if(!window._arrayGrounded){
+      const m=aiSay("I searched the uploaded documents (Acme product page, technical specs, marketing) and <b>found no support</b> for a temperature sensor array. I won't add a claim element I can't cite. Give me a source and I'll retrieve it:");
+      const box=document.createElement('div'); box.className='gapbox';
+      box.innerHTML=`<div class="gt">Evidence gap - element cannot be grounded</div>
+        <input id="urlIn" placeholder="Paste a product URL to scrape…  e.g. acme.com/specs/sensors"/>
+        <div class="grow"><button class="btn" id="scrapeGo">Scrape URL</button>
+        <button class="btn ghost" id="upDoc">Upload document</button></div>`;
+      m.querySelector('.bubble').appendChild(box);
+      el('scrapeGo').onclick=()=>groundArray(el('urlIn').value||"acme.com/specs/sensors","scraped");
+      el('upDoc').onclick=()=>groundArray("Acme_hardware_datasheet.pdf","uploaded");
+      return;
+    }
+  }
+
+  // strengthen ML reasoning (element 3)
+  if(/(ml|machine learning|element 3|algorithm|auto-schedule).*(weak|strengthen|technical|detail|reasoning|vague)|(strengthen|fix).*(ml|element 3|algorithm|reasoning)/.test(t)){
+    const r=chart.find(x=>x.id===3); selectRow(3);
+    proposeDiff({
+      targetId:3, targetLabel:"Element 3 - AI reasoning", conf:78, field:"reasoning",
+      oldText:r.reasoning,
+      newText:"Acme's \"Auto-Schedule\" performs adaptive setpoint learning: the technical specs describe a schedule that \"adjusts automatically based on your routines and manual overrides.\" A system that updates behavior from observed user input over time reads on \"a machine learning algorithm that learns user temperature preferences.\" Residual gap: the specific ML technique is undisclosed - recommend requesting source code or an SDK reference in discovery to defend this element under a narrow construction of \"learns.\"",
+      source:"Acme technical specs, §4.1", from:"weak", to:"moderate",
+      applyDesc:"Strengthened reasoning on element 3 (ML)",
+      apply:()=>{ r.reasoning="Acme's Auto-Schedule performs adaptive setpoint learning; the specs describe a schedule that adjusts from user routines and manual overrides over time, reading on the ML-learning limitation. Implementation specifics remain undisclosed - flag for source-code discovery."; r.strength="moderate"; },
+      lead:"<p>Element 3 leaned on a marketing line. I grounded it in the technical specs and named the residual gap so it survives claim construction:</p>",
+      after:"Element 3 is now <b>moderate</b>. It won't hit <b>strong</b> until we confirm the ML technique in source code - I've noted that as a discovery ask."
+    });
+    return;
+  }
+
+  // strengthen evidence - motion sensor (element 2) corroboration
+  if(/(strengthen|add|more).*(evidence|documentation).*(motion|element 2|occupancy|sensor)|strengthen the evidence for element 2/.test(t)){
+    const r=chart.find(x=>x.id===2); selectRow(2);
+    proposeDiff({
+      targetId:2, targetLabel:"Element 2 - corroborating evidence", conf:88, field:"evidence", mono:true,
+      oldText:r.evidence,
+      newText:r.evidence+' + Acme technical specs §2.3: "PIR occupancy sensor, 5m range, reports to control unit."',
+      source:"Acme product page + technical specs §2.3", from:r.strength, to:"strong",
+      applyDesc:"Added corroborating evidence to element 2",
+      apply:()=>{ r.evidence=r.evidence+' + specs §2.3: "PIR occupancy sensor, 5m range."'; r.source="Acme product page + technical specs §2.3"; r.strength="strong"; },
+      lead:"<p>Element 2 was already solid; adding a second, technical source hardens it against a \"marketing puffery\" attack:</p>"
+    });
+    return;
+  }
+
+  // clarify legal language / claim construction (default element 1)
+  if(/(claim construction|legal language|rewrite the reasoning|clarify|construction argument)/.test(t)){
+    let id=1; const mch=t.match(/element (\d)/); if(mch) id=+mch[1];
+    const r=chart.find(x=>x.id===id)||chart[0]; selectRow(r.id);
+    proposeDiff({
+      targetId:r.id, targetLabel:`Element ${r.id} - construction-aware reasoning`, conf:80, field:"reasoning",
+      oldText:r.reasoning,
+      newText:`Under a plain-and-ordinary construction, ${r.element.toLowerCase()} is met: ${r.evidence.replace(/"/g,'')}. Anticipating a narrowing argument that the accused feature is not "${r.element.split(' ').slice(-2).join(' ')}," the specification and the cited source both describe the same function, so the accused product meets the limitation literally rather than only under DOE.`,
+      source:r.source, from:r.strength, to:r.strength==='weak'?'moderate':r.strength,
+      applyDesc:`Construction-aware reasoning on element ${r.id}`,
+      apply:()=>{ r.reasoning="Under plain-and-ordinary construction the limitation is met literally per the cited source; framed to pre-empt a narrowing claim-construction argument."; },
+      lead:"<p>Reframed to state the construction position up front and close the likely narrowing argument:</p>"
+    });
+    return;
+  }
+
+  // help / fallback
+  aiSay("I can work on a specific element. Try: <i>\"strengthen the evidence for element 2\"</i>, <i>\"element 3's reasoning is weak, add technical detail\"</i>, <i>\"rewrite element 1 for claim construction\"</i>, or <i>\"undo\"</i>. Every suggestion I make cites one of your uploaded documents.");
+}
+
+function groundArray(src, mode){
+  window._arrayGrounded=true;
+  const t=typing();
+  setTimeout(()=>{ t.remove();
+    aiSay(`${mode==='scraped'?'Scraped':'Read'} <span class="mono">${src}</span> and found support. Proposing a <b>new claim element</b>, grounded in that source:`);
+    proposeDiff({
+      targetId: 4, targetLabel:"New element 4 - temperature sensor array", conf:84, field:"evidence", mono:true,
+      oldText:"(no element - not previously in chart)",
+      newText:'"Multi-point temperature sensor array samples 4 zones for even climate control."',
+      source: src, from:"unsupported", to:"strong",
+      applyDesc:"Added element 4 (temperature sensor array)",
+      apply:()=>{ chart.push({ id:4,
+        element:"A temperature sensor array", 
+        evidence:'"Multi-point temperature sensor array samples 4 zones." ',
+        source:src,
+        reasoning:"The disclosed multi-point array reads on the temperature-sensor-array limitation; grounded in the retrieved source.",
+        strength:"strong" }); },
+      lead:"",
+      after:"Added element 4 and cited it to the source you provided. It won't enter the chart without that citation."
+    });
+  },700);
+}
+
+/* ---------------- input ---------------- */
+function send(){ const v=el('chatInput').value.trim(); if(!v) return; userSay(v); el('chatInput').value=''; respond(v); }
+el('sendBtn').onclick=send;
+el('chatInput').addEventListener('keydown',e=>{ if(e.key==='Enter') send(); });
+el('sgStrengthen').onclick=()=>chip('strengthen');
+el('sgFeature').onclick=()=>chip('feature');
+el('sgFix').onclick=()=>chip('fix');
+el('sgClarify').onclick=()=>chip('clarify');
+
+/* ---------------- export ---------------- */
+el('exportBtn').onclick=()=>{
+  const strColor={strong:'#15803D',moderate:'#B45309',weak:'#C2410C',unsupported:'#6B7280'};
+  const rows=chart.map(r=>`<tr>
+    <td style="border:1px solid #999;padding:8px;font-weight:bold;width:26%">${r.element}</td>
+    <td style="border:1px solid #999;padding:8px;width:40%">${r.evidence}<br/><i style="color:#555">- ${r.source}</i></td>
+    <td style="border:1px solid #999;padding:8px">${r.reasoning}<br/><span style="color:${strColor[r.strength]||'#777'};font-size:11px;font-weight:bold">[evidence strength: ${r.strength}]</span></td>
+  </tr>`).join('');
+  const doc=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Claim Chart</title></head>
+  <body style="font-family:Calibri,Arial">
+  <h2 style="color:#EA580C;border-left:5px solid #F97316;padding-left:10px">Claim Chart - US123456 v. Acme Corp Thermostat</h2>
+  <p style="color:#555;font-size:12px">Refined in iLumos. Prepared by patent analyst for attorney review. Not legal advice. Every evidence entry is grounded in a cited source.</p>
+  <table style="border-collapse:collapse;width:100%;font-size:12px">
+  <tr style="background:#FFF7ED"><th style="border:1px solid #999;padding:8px">Patent claim element</th><th style="border:1px solid #999;padding:8px">Accused product feature (evidence)</th><th style="border:1px solid #999;padding:8px">AI reasoning</th></tr>
+  ${rows}</table>
+  <p style="color:#777;font-size:11px;margin-top:14px">Provenance: refined ${history.length} time(s) via analyst-approved changes. Exported ${new Date().toLocaleString()}.</p>
+  </body></html>`;
+  const blob=new Blob([doc],{type:'application/msword'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='iLumos_ClaimChart_US123456_v_Acme.doc'; a.click();
+  toast('Exported iLumos_ClaimChart_US123456_v_Acme.doc');
+};
+
+/* ---------------- toast ---------------- */
+let tt;
+function toast(msg){ const el2=el('toast'); el2.innerHTML='<span class="ok">✓</span> '+msg; el2.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>el2.classList.remove('on'),2600); }
+</script>
+</body>
+</html>
