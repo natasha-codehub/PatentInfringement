@@ -176,6 +176,10 @@
   #addDocs{background:var(--primary-2);color:#fff;border-color:var(--primary-2)}
   #addDocs:hover{background:var(--primary);border-color:var(--primary)}
   #enterBtn:not(:disabled):hover{background:var(--primary)}
+  .url-row{display:flex;gap:8px;margin-top:10px;align-items:center}
+  .url-row input{flex:1;min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--paper-2);color:var(--ink)}
+  .url-row input:focus{outline:none;border-color:var(--primary-2);background:var(--primary-soft)}
+  .url-row #addUrl{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -213,6 +217,11 @@
     <p>Evidence must be grounded in a source. Add the documents iLumos is permitted to draw from.</p>
     <div class="body">
       <button class="btn ghost" id="addDocs">+ Upload product docs</button>
+      <div class="url-row">
+        <input id="srcUrl" type="url" placeholder="or paste a source URL (optional), e.g. https://acme.com/specs" autocomplete="off"/>
+        <button class="btn ghost" id="addUrl">+ Add URL</button>
+      </div>
+      <div class="chips" id="urlChips"></div>
       <div class="chips" id="docChips"></div>
     </div>
   </div>
@@ -328,6 +337,13 @@ el('addDocs').onclick=()=>{
     c.innerHTML='<span class="dot"></span>'+s; box.appendChild(c); });
   docsLoaded=true; el('addDocs').textContent="3 documents added ✓";
 };
+el('addUrl').onclick=()=>{
+  const v=el('srcUrl').value.trim(); if(!v) return;
+  const c=document.createElement('span'); c.className='doc-chip';
+  c.innerHTML='<span class="dot"></span>'+v.replace(/[<>]/g,'');
+  el('urlChips').appendChild(c); docsLoaded=true; el('srcUrl').value='';
+};
+el('srcUrl').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); el('addUrl').click(); } });
 el('enterBtn').onclick=()=>{
   el('setup').style.display='none';
   el('workspace').classList.add('on');
